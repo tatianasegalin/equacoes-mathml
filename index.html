@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extrator de Equações → MathML</title>
+<style>
+  :root{
+    --bg:#ECEFF3;
+    --bg-line:#DEE3EA;
+    --panel:#FFFFFF;
+    --ink:#14181F;
+    --ink-soft:#5B6472;
+    --ink-faint:#8A93A1;
+    --line:#D7DCE3;
+    --accent:#2A4CDB;
+    --accent-soft:#EAEFFC;
+    --warm:#E8502E;
+    --warm-soft:#FDEEE9;
+    --code-bg:#11151C;
+    --code-text:#D9E1EC;
+    --success:#1C8C5E;
+    --success-soft:#E7F5EE;
+    --radius:10px;
+    --mono:"SF Mono","IBM Plex Mono",Menlo,Consolas,"Courier New",monospace;
+    --sans:-apple-system,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      repeating-linear-gradient(0deg, var(--bg-line) 0px, var(--bg-line) 1px, transparent 1px, transparent 28px),
+      repeating-linear-gradient(90deg, var(--bg-line) 0px, var(--bg-line) 1px, transparent 1px, transparent 28px),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:880px;margin:0 auto;padding:32px 20px 64px;}
+
+  header{margin-bottom:28px;}
+  .eyebrow{
+    display:flex;align-items:center;gap:8px;
+    font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--ink-faint);font-weight:600;margin-bottom:6px;
+  }
+  .eyebrow svg{flex:none;color:var(--warm);}
+  h1{
+    font-size:26px;font-weight:800;letter-spacing:-.01em;margin:0 0 6px;
+  }
+  header p.lede{
+    margin:0;color:var(--ink-soft);font-size:14.5px;max-width:620px;
+  }
+
+  details.howto{margin-top:14px;font-size:13.5px;color:var(--ink-soft);}
+  details.howto summary{cursor:pointer;color:var(--accent);font-weight:600;}
+  details.howto .howto-body{margin-top:8px;padding:12px 14px;background:var(--accent-soft);border-radius:var(--radius);}
+  details.howto .howto-body p{margin:0 0 8px;}
+  details.howto .howto-body p:last-child{margin-bottom:0;}
+
+  .panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:22px;margin-bottom:22px;
+  }
+  .steps{display:grid;grid-template-columns:1.1fr 1.1fr .8fr;gap:20px;}
+  @media (max-width:720px){.steps{grid-template-columns:1fr;}}
+
+  .step .step-num{
+    display:inline-block;font-family:var(--mono);font-size:11px;font-weight:700;
+    color:var(--accent);letter-spacing:.05em;margin-bottom:6px;
+  }
+  .step h2{font-size:14px;margin:0 0 10px;font-weight:700;}
+
+  input[type=text]{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;
+    font-family:var(--mono);font-size:13px;color:var(--ink);background:#FBFBFD;
+  }
+  input[type=text]:focus,input[type=file]:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  input[type=text]:disabled{opacity:.5;}
+
+  .file-drop{
+    border:1.5px dashed var(--line);border-radius:8px;padding:14px;text-align:center;
+    font-size:13px;color:var(--ink-soft);position:relative;background:#FBFBFD;
+  }
+  .file-drop input[type=file]{
+    position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;
+  }
+  .file-info{margin-top:8px;font-size:12.5px;color:var(--ink);font-weight:600;word-break:break-word;}
+  .hint{margin:8px 0 0;font-size:12px;color:var(--ink-faint);}
+  input#pageRangeInput:disabled ~ .hint{color:var(--warm);font-weight:600;}
+
+  button{
+    font-family:var(--sans);font-size:13.5px;font-weight:700;border-radius:8px;
+    border:none;cursor:pointer;padding:11px 16px;transition:transform .05s ease, opacity .15s ease;
+  }
+  button:active{transform:scale(.98);}
+  #runBtn{background:var(--accent);color:#fff;width:100%;}
+  #runBtn:disabled{background:#C7CCD6;cursor:not-allowed;}
+  #resetBtn{background:transparent;color:var(--ink-soft);border:1px solid var(--line);width:100%;margin-top:8px;font-weight:600;}
+
+  .status-area{display:flex;align-items:center;gap:12px;margin:0 0 18px;}
+  .progress-bar{flex:1;height:6px;background:var(--line);border-radius:4px;overflow:hidden;}
+  .progress-fill{height:100%;width:0%;background:var(--accent);transition:width .25s ease;}
+  #statusText{font-size:12.5px;color:var(--ink-soft);white-space:nowrap;}
+
+  .notes{margin-bottom:14px;}
+  .banner{
+    border-radius:8px;padding:10px 12px;font-size:12.5px;margin-bottom:8px;
+  }
+  .banner.error{background:var(--warm-soft);color:#9C3018;border:1px solid #F3C9BC;}
+  .banner.note{background:#FFF8E8;color:#8A6500;border:1px solid #F0DFA6;}
+
+  .summary{
+    font-size:13.5px;font-weight:700;color:var(--success);background:var(--success-soft);
+    border-radius:8px;padding:10px 14px;margin-bottom:18px;display:none;
+  }
+
+  .eq-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:18px 20px;margin-bottom:16px;
+  }
+  .eq-card-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+  .reg-mark{color:var(--warm);display:inline-flex;}
+  .eq-page{font-weight:800;font-size:13.5px;}
+  .eq-index{font-family:var(--mono);font-size:11px;color:var(--ink-faint);margin-left:auto;}
+
+  .eq-block{margin-bottom:14px;}
+  .eq-block:last-child{margin-bottom:0;}
+  .eq-block label{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);font-weight:700;margin-bottom:6px;}
+  code.eq-original{
+    display:block;font-family:var(--mono);font-size:11px;color:var(--ink-faint);
+    white-space:pre-wrap;word-break:break-word;margin-top:6px;
+  }
+  .eq-rendered{
+    background:#F4F5F8;border:1px solid var(--line);border-radius:6px;
+    padding:16px 18px;font-size:19px;overflow-x:auto;color:var(--ink);
+  }
+  .eq-rendered math{font-size:1em;}
+  .eq-rendered-empty{
+    font-size:12.5px;font-family:var(--sans);color:var(--ink-faint);font-style:italic;padding:12px 14px;
+  }
+  .eq-block-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px;}
+  .eq-block-head label{margin-bottom:0;}
+  .eq-actions .btn-copy{
+    background:var(--code-bg);color:var(--code-text);font-size:11.5px;padding:6px 12px;border-radius:6px;
+  }
+  .eq-actions .btn-copy.copied{background:var(--success);color:#fff;}
+  pre.eq-mathml{
+    background:var(--code-bg);color:var(--code-text);border-radius:8px;padding:14px;
+    overflow-x:auto;margin:0;font-family:var(--mono);font-size:12px;line-height:1.6;
+  }
+
+  footer{margin-top:36px;font-size:12px;color:var(--ink-faint);border-top:1px solid var(--line);padding-top:16px;}
+  footer p{margin:0 0 6px;}
+
+  /* --- Tela de configuração da chave de API --- */
+  #setupScreen{
+    position:fixed;inset:0;background:rgba(20,24,31,.72);backdrop-filter:blur(4px);
+    display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;
+  }
+  #setupScreen.hidden{display:none;}
+  .setup-box{
+    background:var(--panel);border-radius:16px;padding:32px 28px;max-width:480px;width:100%;
+    box-shadow:0 8px 40px rgba(0,0,0,.18);
+  }
+  .setup-box h2{margin:0 0 8px;font-size:20px;font-weight:800;}
+  .setup-box p{margin:0 0 18px;color:var(--ink-soft);font-size:14px;line-height:1.6;}
+  .setup-box a{color:var(--accent);}
+  .key-row{display:flex;gap:8px;}
+  .key-row input{
+    flex:1;padding:11px 12px;border:1px solid var(--line);border-radius:8px;
+    font-family:var(--mono);font-size:13px;color:var(--ink);background:#FBFBFD;
+  }
+  .key-row input:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  .key-row button{
+    background:var(--accent);color:#fff;font-size:13.5px;font-weight:700;
+    border:none;border-radius:8px;padding:11px 18px;cursor:pointer;white-space:nowrap;
+  }
+  .setup-error{margin-top:10px;font-size:12.5px;color:var(--warm);display:none;}
+
+  /* --- Banner de chave salva (canto superior direito) --- */
+  #keyBadge{
+    position:fixed;top:14px;right:18px;z-index:50;
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;
+    padding:6px 10px;display:flex;align-items:center;gap:8px;font-size:12px;
+    color:var(--ink-soft);box-shadow:0 2px 8px rgba(0,0,0,.07);
+  }
+  #keyBadge.hidden{display:none;}
+  #keyBadge .dot{width:7px;height:7px;border-radius:50%;background:var(--success);flex:none;}
+  #changeKeyBtn{
+    background:none;border:none;color:var(--accent);font-size:12px;font-weight:600;
+    cursor:pointer;padding:0;font-family:var(--sans);
+  }
+</style>
+</head>
+<body>
+
+<!-- Tela de configuração da chave de API (aparece na primeira visita) -->
+<div id="setupScreen">
+  <div class="setup-box">
+    <h2>Configurar chave de API</h2>
+    <p>
+      Para usar esta ferramenta, você precisa de uma <strong>chave de API da Anthropic</strong>.<br>
+      Ela é salva somente no seu navegador — não vai para nenhum servidor.<br><br>
+      Obtenha a sua em <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com → API Keys</a>.
+      Você precisará criar uma conta e adicionar créditos (o custo por uso é baixo — menos de R$0,50 por roteiro completo).
+    </p>
+    <div class="key-row">
+      <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-...">
+      <button id="saveKeyBtn">Salvar</button>
+    </div>
+    <div class="setup-error" id="setupError">Chave inválida — deve começar com "sk-ant-".</div>
+  </div>
+</div>
+
+<!-- Indicador de chave configurada (canto superior direito) -->
+<div id="keyBadge" class="hidden">
+  <span class="dot"></span>
+  <span>Chave de API configurada</span>
+  <button id="changeKeyBtn">Alterar</button>
+</div>
+
+<div class="app">
+
+  <header>
+    <div class="eyebrow">
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="7"/><line x1="12" y1="1" x2="12" y2="23"/><line x1="1" y1="12" x2="23" y2="12"/></svg>
+      Ferramenta de diagramação
+    </div>
+    <h1>Extrator de Equações → MathML</h1>
+    <p class="lede">Envie o PDF (ou Word) do roteiro, escolha as páginas e receba cada fórmula já convertida em MathML, pronta para colar em "Expressões matemáticas" no InDesign.</p>
+    <details class="howto">
+      <summary>Como funciona / limitações</summary>
+      <div class="howto-body">
+        <p><strong>1.</strong> Envie o arquivo (.pdf ou .docx). <strong>2.</strong> Informe as páginas (ex.: <code>26</code>, <code>20-30</code>, <code>1,5,9</code>) ou deixe em branco para o documento inteiro. <strong>3.</strong> Clique em "Extrair equações".</p>
+        <p>Para PDFs, o texto de cada página é lido diretamente; se uma página não tiver texto selecionável (fórmula como imagem/print), a página é renderizada e lida visualmente como reforço automático. Para .docx, a ferramenta procura quebras de página manuais (Ctrl+Enter) no arquivo do Word e usa elas como páginas reais; se o documento não tiver nenhuma quebra manual, ele é analisado em blocos de texto (sem numeração de página, já que o Word não guarda páginas fixas automaticamente).</p>
+        <p>A "Fórmula original" agora é exibida renderizada (usando o próprio MathML gerado), para ficar com cara de fórmula e facilitar a comparação com o roteiro. O texto LaTeX/notação original continua disponível, pequeno, abaixo da prévia. Navegadores muito antigos podem não renderizar MathML perfeitamente — nesse caso, use o texto como referência.</p>
+        <p>Na primeira visita, a ferramenta pede uma <strong>chave de API da Anthropic</strong>, que fica salva somente no navegador de cada pessoa (não vai para nenhum servidor). Cada membro da equipe configura a própria chave uma vez — nas visitas seguintes ela já está preenchida automaticamente. Para obter uma chave, acesse <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>, crie uma conta e adicione créditos (o custo por uso é baixo).</p>
+      </div>
+    </details>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">01</span>
+          <h2>Arquivo</h2>
+          <div class="file-drop">
+            <span>Clique ou arraste um .pdf / .docx</span>
+            <input type="file" id="fileInput" accept=".pdf,.docx">
+          </div>
+          <div class="file-info" id="fileInfo"></div>
+        </div>
+        <div class="step">
+          <span class="step-num">02</span>
+          <h2>Páginas</h2>
+          <input type="text" id="pageRangeInput" placeholder="Ex: 26  ou  20-30  ou  1,5,9 — em branco = tudo">
+          <p class="hint" id="pageHint">Deixe em branco para analisar o documento inteiro.</p>
+        </div>
+        <div class="step">
+          <span class="step-num">03</span>
+          <h2>Extrair</h2>
+          <button id="runBtn" disabled>Extrair equações</button>
+          <button id="resetBtn">Novo arquivo</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="status-area" id="statusArea" hidden aria-live="polite">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <span id="statusText"></span>
+    </div>
+
+    <div class="notes" id="notesArea"></div>
+    <div class="summary" id="summaryArea"></div>
+    <section class="results" id="resultsArea"></section>
+  </main>
+
+  <footer>
+    <p>As fórmulas originais e o MathML gerado são produzidos por IA a partir do conteúdo do arquivo — confira o resultado antes de usar em produção, especialmente em equações longas ou complexas.</p>
+    <p>Modelo usado: claude-opus-4-7 · Chave de API salva localmente no seu navegador.</p>
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.11.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(function () {
+  const els = {
+    fileInput: document.getElementById('fileInput'),
+    fileInfo: document.getElementById('fileInfo'),
+    pageRangeInput: document.getElementById('pageRangeInput'),
+    pageHint: document.getElementById('pageHint'),
+    runBtn: document.getElementById('runBtn'),
+    resetBtn: document.getElementById('resetBtn'),
+    statusArea: document.getElementById('statusArea'),
+    statusText: document.getElementById('statusText'),
+    progressFill: document.getElementById('progressFill'),
+    notesArea: document.getElementById('notesArea'),
+    summaryArea: document.getElementById('summaryArea'),
+    resultsArea: document.getElementById('resultsArea'),
+  };
+
+  const REG_MARK_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="7"/><line x1="12" y1="1" x2="12" y2="23"/><line x1="1" y1="12" x2="23" y2="12"/></svg>';
+
+  function showFatalError(msg) {
+    els.notesArea.innerHTML = '';
+    const b = document.createElement('div');
+    b.className = 'banner error';
+    b.textContent = msg;
+    els.notesArea.appendChild(b);
+  }
+
+  function withTimeout(promise, ms, message) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(message || `Tempo esgotado (${ms}ms)`)), ms);
+      promise.then(
+        (v) => { clearTimeout(timer); resolve(v); },
+        (e) => { clearTimeout(timer); reject(e); }
+      );
+    });
+  }
+
+  let pdfjsLib = window.pdfjsLib;
+  if (!pdfjsLib) {
+    showFatalError('A biblioteca de leitura de PDF (pdf.js) não carregou. Verifique sua conexão com a internet e recarregue a página.');
+    return;
+  }
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  // ---------- state ----------
+  let fileType = null;       // 'pdf' | 'docx'
+  let fileArrayBuffer = null;
+  let pdfDoc = null;
+  let docxPages = [];        // text per detected page (or a single entry with all text if no manual breaks)
+  let docxHasManualBreaks = false;
+  let results = [];
+  let equationCounter = 0;
+
+  // ---------- helpers ----------
+  function appendNote(text, type='note') {
+    const b = document.createElement('div');
+    b.className = 'banner ' + type;
+    b.textContent = text;
+    els.notesArea.appendChild(b);
+  }
+  function clearNotes(){ els.notesArea.innerHTML = ''; }
+
+  window.addEventListener('error', function (e) {
+    const msg = (e && e.error && e.error.message) || (e && e.message) || 'erro desconhecido';
+    console.error('Erro não tratado na página:', e.error || e);
+    appendNote('Erro inesperado no navegador: ' + msg + (e && e.filename ? ` (${e.filename.split('/').pop()}:${e.lineno})` : ''), 'error');
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    const reason = e && e.reason;
+    const msg = (reason && reason.message) || (typeof reason === 'string' ? reason : JSON.stringify(reason));
+    console.error('Promise rejeitada sem tratamento:', reason);
+    appendNote('Erro inesperado (promessa não tratada): ' + msg, 'error');
+  });
+  function showStatus(text) {
+    els.statusArea.hidden = false;
+    els.statusText.textContent = text;
+  }
+  function updateProgress(done, total, text) {
+    showStatus(text);
+    const pct = total ? Math.min(100, Math.round((done/total)*100)) : 0;
+    els.progressFill.style.width = pct + '%';
+  }
+  function clearOutputs() {
+    results = []; equationCounter = 0;
+    els.statusArea.hidden = true;
+    els.progressFill.style.width = '0%';
+    els.summaryArea.style.display = 'none';
+    els.resultsArea.innerHTML = '';
+    clearNotes();
+  }
+  function resetState() {
+    fileType = null; fileArrayBuffer = null; pdfDoc = null; docxPages = []; docxHasManualBreaks = false;
+    els.fileInfo.textContent = '';
+    els.pageRangeInput.value = '';
+    els.pageRangeInput.disabled = false;
+    els.pageRangeInput.placeholder = 'Ex: 26  ou  20-30  ou  1,5,9 — em branco = tudo';
+    els.pageHint.textContent = 'Deixe em branco para analisar o documento inteiro.';
+    els.runBtn.disabled = true;
+    clearOutputs();
+    els.fileInput.value = '';
+  }
+
+  function parsePageRange(str, maxPages) {
+    const s = (str || '').trim();
+    if (!s) return null;
+    const pages = new Set();
+    for (const part of s.split(',')) {
+      const p = part.trim();
+      if (!p) continue;
+      if (p.includes('-')) {
+        const bits = p.split('-').map(x => parseInt(x.trim(), 10));
+        if (Number.isFinite(bits[0]) && Number.isFinite(bits[1])) {
+          const lo = Math.min(bits[0], bits[1]), hi = Math.max(bits[0], bits[1]);
+          for (let i = lo; i <= hi; i++) if (i >= 1 && i <= maxPages) pages.add(i);
+        }
+      } else {
+        const n = parseInt(p, 10);
+        if (Number.isFinite(n) && n >= 1 && n <= maxPages) pages.add(n);
+      }
+    }
+    return Array.from(pages).sort((a, b) => a - b);
+  }
+
+  function parseStringArray(raw) {
+    let text = (raw || '').trim();
+    text = text.replace(/^```json\s*/i, '').replace(/^```\s*/, '').replace(/```\s*$/, '').trim();
+    try {
+      const parsed = JSON.parse(text);
+      if (Array.isArray(parsed)) return parsed.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim());
+    } catch (e) { /* fall through to recovery */ }
+    const out = [];
+    const re = /"((?:[^"\\]|\\.)*)"/g;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      let s = m[1];
+      try { s = JSON.parse('"' + m[1] + '"'); } catch (e) {}
+      if (s.trim()) out.push(s.trim());
+    }
+    return out;
+  }
+
+  function extractMathML(raw) {
+    let text = (raw || '').trim();
+    text = text.replace(/^```(?:xml|html)?\s*/i, '').replace(/```\s*$/, '').trim();
+    const match = text.match(/<math[\s\S]*<\/math>/i);
+    return match ? match[0] : '';
+  }
+
+  function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+  let lastCallAt = 0;
+  async function pace(minIntervalMs = 350) {
+    const wait = lastCallAt + minIntervalMs - Date.now();
+    if (wait > 0) await sleep(wait);
+    lastCallAt = Date.now();
+  }
+
+  function computeRateLimitWaitMs(errText, attempt) {
+    const m = errText && errText.match(/"resetsAt"\s*:\s*(\d+)/);
+    if (m) {
+      const resetsAtSec = parseInt(m[1], 10);
+      if (Number.isFinite(resetsAtSec)) {
+        const waitMs = resetsAtSec * 1000 - Date.now() + 1000;
+        if (waitMs > 0 && waitMs < 120000) return waitMs;
+      }
+    }
+    return Math.min(30000, 2000 * Math.pow(2, attempt - 1)); // backoff: 2s, 4s, 8s, 16s, 30s...
+  }
+
+  async function callClaude(promptText, attachment) {
+    const content = [];
+    if (attachment) content.push(attachment);
+    content.push({ type: 'text', text: promptText });
+
+    const maxAttempts = 6;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      await pace();
+      const userKey = localStorage.getItem('anthropic_api_key') || '';
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': userKey,
+          'anthropic-version': '2023-06-01',
+        },
+        body: JSON.stringify({ model: 'claude-opus-4-7', max_tokens: 1000, messages: [{ role: 'user', content }] })
+      });
+      if (response.status === 429 && attempt < maxAttempts) {
+        const errText = await response.text().catch(() => '');
+        const waitMs = computeRateLimitWaitMs(errText, attempt);
+        showStatus(`Limite de uso da IA atingido — aguardando ${Math.ceil(waitMs / 1000)}s para continuar (tentativa ${attempt}/${maxAttempts})...`);
+        await sleep(waitMs);
+        continue;
+      }
+      if (!response.ok) {
+        const errText = await response.text().catch(() => '');
+        throw new Error(`status ${response.status}${errText ? ' — ' + errText.slice(0, 180) : ''}`);
+      }
+      const data = await response.json();
+      const block = (data.content || []).find((b) => b.type === 'text');
+      return block ? block.text : '';
+    }
+    throw new Error('status 429 — limite de uso da IA atingido repetidamente, mesmo após várias tentativas.');
+  }
+
+  function buildListFromImagePrompt(pageNum) {
+    return `Esta imagem é a página ${pageNum} de um PDF, renderizada porque não havia texto selecionável (a fórmula provavelmente é uma imagem/print de equação).
+
+Tarefa: liste TODAS as fórmulas/equações matemáticas visíveis na imagem, sem nenhuma exceção — incluindo fórmulas pequenas ou em sequência. Se houver mais de uma fórmula na página, mesmo que pareçam parecidas ou estejam muito próximas uma da outra, liste CADA UMA separadamente. Copie cada fórmula exatamente como aparece (em notação LaTeX/texto), sem reescrever.
+
+Antes de responder, confira mais uma vez se não deixou nenhuma fórmula de fora — é comum haver várias na mesma página.
+
+Responda APENAS com um array JSON de strings, sem markdown, sem comentários. Formato exato:
+["fórmula 1", "fórmula 2"]
+
+Se não houver nenhuma fórmula matemática visível, responda exatamente: []`;
+  }
+
+  async function getPageText(pdf, pageNum) {
+    const page = await pdf.getPage(pageNum);
+    const content = await page.getTextContent();
+    let out = '';
+    let lastY = null;
+    for (const item of content.items) {
+      const y = item.transform && typeof item.transform[5] === 'number' ? item.transform[5] : null;
+      if (lastY !== null && y !== null && Math.abs(y - lastY) > 1) {
+        out += '\n';
+      }
+      out += item.str;
+      out += (item.hasEOL ? '\n' : ' ');
+      lastY = y;
+    }
+    return out.trim();
+  }
+
+  async function renderPageToImage(pdf, pageNum, scale = 2.2) {
+    const page = await pdf.getPage(pageNum);
+    const viewport = page.getViewport({ scale });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    const ctx = canvas.getContext('2d');
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    return canvas.toDataURL('image/png').split(',')[1];
+  }
+
+  async function analyzeImage(pageNum, imgBase64) {
+    let formulas = [];
+    try {
+      formulas = parseStringArray(await callClaude(buildListFromImagePrompt(pageNum), { type: 'image', source: { type: 'base64', media_type: 'image/png', data: imgBase64 } }));
+    } catch (err) {
+      appendNote(`Erro ao identificar fórmulas (imagem) na página ${pageNum}: ${err.message}`, 'error');
+      return [];
+    }
+    if (formulas.length === 0) return [];
+    const converted = await convertFormulas(formulas, `página ${pageNum} (imagem)`);
+    return converted.map(c => ({ page: pageNum, original: c.original, mathml: c.mathml }));
+  }
+
+  function buildListFromTextPrompt(label, text) {
+    return `Você está localizando fórmulas matemáticas em um documento técnico, para depois convertê-las em MathML uma a uma.
+
+TEXTO (${label}):
+"""
+${text.slice(0, 6000)}
+"""
+
+Tarefa: liste TODAS as fórmulas/equações matemáticas presentes nesse texto, SEM NENHUMA EXCEÇÃO — incluindo fórmulas pequenas, dentro de frases, repetidas, em sequência, ou que pareçam parecidas com outras já listadas. É comum haver MAIS DE UMA fórmula no mesmo trecho, mesmo que estejam próximas, em linhas seguidas, ou se pareçam — nesse caso, liste CADA UMA separadamente, nunca combine duas fórmulas em uma só. Geralmente aparecem em notação LaTeX (ex.: \\ddot{x}_1, \\dot{x}_2, \\times, x_1, frações, somatórios, matrizes). Não inclua números de página, legendas ou texto comum.
+
+Copie cada fórmula EXATAMENTE como aparece no texto — sem reescrever, sem resumir, sem corrigir, sem comentar.
+
+Antes de responder, releia o texto mais uma vez e confirme que não deixou nenhuma fórmula de fora.
+
+Responda APENAS com um array JSON de strings, sem markdown, sem comentários, sem texto antes ou depois. Formato exato:
+["fórmula 1 original", "fórmula 2 original"]
+
+Se não houver nenhuma fórmula matemática, responda exatamente: []`;
+  }
+
+  function buildBatchConvertPrompt(formulas) {
+    const numbered = formulas.map((f, i) => `${i + 1}. ${f}`).join('\n');
+    return `Converta cada fórmula matemática a seguir (notação LaTeX/texto) em MathML válido e bem formado, para colar na função "Expressões matemáticas" do Adobe InDesign.
+
+FÓRMULAS (na ordem em que aparecem):
+${numbered}
+
+Para cada fórmula, gere o MathML correspondente, começando em <math xmlns="http://www.w3.org/1998/Math/MathML" display="block"> e terminando em </math>.
+
+Responda APENAS com um array JSON puro, na MESMA ORDEM da lista acima, sem markdown, sem comentários, sem texto antes ou depois. Formato exato:
+[{"original": "fórmula 1 (copiada exatamente como acima)", "mathml": "<math xmlns=...>...</math>"}, {"original": "fórmula 2", "mathml": "..."}]`;
+  }
+
+  function parseObjectArray(raw) {
+    let text = (raw || '').trim();
+    text = text.replace(/^```json\s*/i, '').replace(/^```\s*/, '').replace(/```\s*$/, '').trim();
+    try {
+      const parsed = JSON.parse(text);
+      if (Array.isArray(parsed)) return { items: parsed, truncated: false };
+    } catch (e) { /* fall through to recovery */ }
+    const items = [];
+    let depth = 0, start = -1, inString = false, escape = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (inString) {
+        if (escape) escape = false;
+        else if (ch === '\\') escape = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') { inString = true; continue; }
+      if (ch === '{') { if (depth === 0) start = i; depth++; }
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0 && start !== -1) {
+          const chunk = text.slice(start, i + 1);
+          try { items.push(JSON.parse(chunk)); } catch (e) {}
+          start = -1;
+        }
+      }
+    }
+    return { items, truncated: true };
+  }
+
+  async function convertFormulas(formulas, onLabel) {
+    const GROUP_SIZE = 4;
+    const out = [];
+    for (let i = 0; i < formulas.length; i += GROUP_SIZE) {
+      const group = formulas.slice(i, i + GROUP_SIZE);
+      try {
+        const raw = await callClaude(buildBatchConvertPrompt(group));
+        const { items, truncated } = parseObjectArray(raw);
+        for (let j = 0; j < group.length; j++) {
+          const found = items[j];
+          const mathml = found && found.mathml ? extractMathML(found.mathml) : '';
+          if (mathml) out.push({ original: (found && found.original) || group[j], mathml });
+          else if (onLabel) appendNote(`Não foi possível gerar MathML para uma fórmula em ${onLabel}.`, 'note');
+        }
+        if (truncated && onLabel) appendNote(`A resposta da IA para conversão em ${onLabel} pode estar incompleta.`, 'note');
+      } catch (err) {
+        if (onLabel) appendNote(`Erro ao converter fórmulas em ${onLabel}: ${err.message}`, 'error');
+      }
+    }
+    return out;
+  }
+
+  async function analyzeText(pageNum, text) {
+    let formulas = [];
+    try {
+      formulas = parseStringArray(await callClaude(buildListFromTextPrompt(`página ${pageNum}`, text)));
+    } catch (err) {
+      appendNote(`Erro ao identificar fórmulas na página ${pageNum}: ${err.message}`, 'error');
+      return [];
+    }
+    if (formulas.length === 0) return [];
+    const converted = await convertFormulas(formulas, `página ${pageNum}`);
+    return converted.map(c => ({ page: pageNum, original: c.original, mathml: c.mathml }));
+  }
+
+  async function analyzeDocxChunk(sectionIdx, text) {
+    let formulas = [];
+    try {
+      formulas = parseStringArray(await callClaude(buildListFromTextPrompt(`Trecho ${sectionIdx} de um documento Word`, text)));
+    } catch (err) {
+      appendNote(`Erro ao identificar fórmulas no Trecho ${sectionIdx}: ${err.message}`, 'error');
+      return [];
+    }
+    if (formulas.length === 0) return [];
+    const converted = await convertFormulas(formulas, `Trecho ${sectionIdx}`);
+    return converted.map(c => ({ page: null, section: `Trecho ${sectionIdx}`, original: c.original, mathml: c.mathml }));
+  }
+
+  async function extractDocxPages(arrayBuffer) {
+    if (!window.JSZip) throw new Error('Biblioteca de leitura de .docx (JSZip) não carregou.');
+    const zip = await window.JSZip.loadAsync(arrayBuffer);
+    const docXmlFile = zip.file('word/document.xml');
+    if (!docXmlFile) throw new Error('Não foi possível encontrar o conteúdo do documento dentro do .docx.');
+    const xmlText = await docXmlFile.async('text');
+    const xmlDoc = new DOMParser().parseFromString(xmlText, 'application/xml');
+    if (xmlDoc.getElementsByTagName('parsererror').length > 0) {
+      throw new Error('Não foi possível interpretar o XML do documento Word.');
+    }
+
+    const paragraphs = Array.from(xmlDoc.getElementsByTagName('w:p'));
+    const pages = [];
+    let current = [];
+    let hasManualBreaks = false;
+
+    function flush() {
+      const text = current.join('\n').trim();
+      if (text) pages.push(text);
+      current = [];
+    }
+
+    for (const p of paragraphs) {
+      const pPr = p.getElementsByTagName('w:pPr')[0];
+      const breakBefore = pPr && pPr.getElementsByTagName('w:pageBreakBefore').length > 0;
+      if (breakBefore && current.length > 0) {
+        hasManualBreaks = true;
+        flush();
+      }
+      let paraText = '';
+      for (const node of Array.from(p.childNodes)) {
+        if (node.nodeType !== 1 || node.tagName !== 'w:r') continue;
+        for (const rc of Array.from(node.childNodes)) {
+          if (rc.nodeType !== 1) continue;
+          if (rc.tagName === 'w:t') {
+            paraText += rc.textContent;
+          } else if (rc.tagName === 'w:tab') {
+            paraText += '\t';
+          } else if (rc.tagName === 'w:br') {
+            const type = rc.getAttribute('w:type');
+            if (type === 'page') {
+              if (paraText) { current.push(paraText); paraText = ''; }
+              hasManualBreaks = true;
+              flush();
+            } else {
+              paraText += '\n';
+            }
+          }
+        }
+      }
+      if (paraText) current.push(paraText);
+    }
+    flush();
+
+    return { pages, hasManualBreaks };
+  }
+
+  function chunkText(text, size) {
+    const paragraphs = text.split(/\n+/);
+    const chunks = [];
+    let cur = '';
+    for (const p of paragraphs) {
+      if ((cur + '\n' + p).length > size && cur) { chunks.push(cur); cur = p; }
+      else cur = cur ? cur + '\n' + p : p;
+    }
+    if (cur) chunks.push(cur);
+    return chunks;
+  }
+
+  function addResults(items) {
+    for (const it of items) {
+      equationCounter++;
+      results.push(it);
+      renderEquationCard(it, equationCounter);
+    }
+  }
+
+  async function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (e) { /* fall through to legacy method */ }
+    }
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.top = '-9999px';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isMathMLSafe(mathml) {
+    if (!mathml) return false;
+    if (!/^\s*<math[\s>]/i.test(mathml)) return false;
+    if (/<script/i.test(mathml)) return false;
+    if (/\son\w+\s*=/i.test(mathml)) return false;
+    if (/javascript:/i.test(mathml)) return false;
+    if (/<(iframe|object|embed|link|style)/i.test(mathml)) return false;
+    return true;
+  }
+
+  function renderEquationCard(item, idx) {
+    const card = document.createElement('div');
+    card.className = 'eq-card';
+
+    const head = document.createElement('div');
+    head.className = 'eq-card-head';
+    const reg = document.createElement('span');
+    reg.className = 'reg-mark';
+    reg.innerHTML = REG_MARK_SVG;
+    const pageSpan = document.createElement('span');
+    pageSpan.className = 'eq-page';
+    pageSpan.textContent = item.page ? `Página ${item.page}` : (item.section || 'Trecho');
+    const idxSpan = document.createElement('span');
+    idxSpan.className = 'eq-index';
+    idxSpan.textContent = `Equação ${idx}`;
+    head.append(reg, pageSpan, idxSpan);
+
+    const origBlock = document.createElement('div');
+    origBlock.className = 'eq-block';
+    const origLabel = document.createElement('label');
+    origLabel.textContent = 'Fórmula original';
+    origBlock.appendChild(origLabel);
+
+    if (isMathMLSafe(item.mathml)) {
+      const rendered = document.createElement('div');
+      rendered.className = 'eq-rendered';
+      rendered.innerHTML = item.mathml;
+      origBlock.appendChild(rendered);
+    } else {
+      const warn = document.createElement('div');
+      warn.className = 'eq-rendered eq-rendered-empty';
+      warn.textContent = 'Pré-visualização indisponível — confira o texto abaixo.';
+      origBlock.appendChild(warn);
+    }
+
+    const origCode = document.createElement('code');
+    origCode.className = 'eq-original';
+    origCode.textContent = item.original || '—';
+    origBlock.appendChild(origCode);
+
+    const mathBlock = document.createElement('div');
+    mathBlock.className = 'eq-block';
+    const mathHead = document.createElement('div');
+    mathHead.className = 'eq-block-head';
+    const mathLabel = document.createElement('label');
+    mathLabel.textContent = 'MathML';
+    const actions = document.createElement('div');
+    actions.className = 'eq-actions';
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn-copy';
+    copyBtn.textContent = 'Copiar';
+    actions.appendChild(copyBtn);
+    mathHead.append(mathLabel, actions);
+
+    const pre = document.createElement('pre');
+    pre.className = 'eq-mathml';
+    const codeEl = document.createElement('code');
+    codeEl.textContent = item.mathml;
+    pre.appendChild(codeEl);
+
+    mathBlock.append(mathHead, pre);
+    card.append(head, origBlock, mathBlock);
+    els.resultsArea.appendChild(card);
+
+    copyBtn.addEventListener('click', async () => {
+      const ok = await copyToClipboard(item.mathml);
+      if (ok) {
+        copyBtn.textContent = 'Copiado ✓';
+        copyBtn.classList.add('copied');
+        setTimeout(() => { copyBtn.textContent = 'Copiar'; copyBtn.classList.remove('copied'); }, 1600);
+      } else {
+        copyBtn.textContent = 'Não foi possível copiar';
+        setTimeout(() => { copyBtn.textContent = 'Copiar'; }, 2000);
+      }
+    });
+  }
+
+  function finalizeRun() {
+    els.progressFill.style.width = '100%';
+    const n = results.length;
+    showStatus(n ? `Concluído: ${n} equação${n === 1 ? '' : 'ões'} encontrada${n === 1 ? '' : 's'}.` : 'Concluído: nenhuma equação encontrada no intervalo selecionado.');
+    els.summaryArea.style.display = 'block';
+    els.summaryArea.textContent = n ? `${n} equação${n === 1 ? '' : 'ões'} pronta${n === 1 ? '' : 's'} para colar no InDesign.` : 'Nenhuma fórmula matemática foi identificada nesse intervalo.';
+  }
+
+  // ---------- run pipelines ----------
+  async function runPdfExtraction() {
+    const maxPages = pdfDoc.numPages;
+    let pages = parsePageRange(els.pageRangeInput.value, maxPages);
+    if (pages === null) {
+      if (maxPages > 30) {
+        const ok = window.confirm(`Nenhum intervalo de página foi especificado e o documento tem ${maxPages} páginas. Isso pode levar vários minutos. Continuar com o documento inteiro?`);
+        if (!ok) return;
+      }
+      pages = Array.from({ length: maxPages }, (_, i) => i + 1);
+    }
+    if (pages.length === 0) { appendNote('Nenhuma página válida nesse intervalo.', 'error'); return; }
+
+    const fallbackPages = [];
+    for (let i = 0; i < pages.length; i++) {
+      const pageNum = pages[i];
+      updateProgress(i, pages.length, `Lendo texto da página ${pageNum}...`);
+      let text = '';
+      try { text = await getPageText(pdfDoc, pageNum); }
+      catch (err) { appendNote(`Não foi possível ler o texto da página ${pageNum}: ${err.message}`, 'error'); }
+      if (!text || text.replace(/\s/g, '').length < 20) { fallbackPages.push(pageNum); continue; }
+      updateProgress(i, pages.length, `Analisando página ${pageNum} com IA...`);
+      try {
+        const found = await analyzeText(pageNum, text);
+        addResults(found);
+      }
+      catch (err) { appendNote(`Erro ao analisar a página ${pageNum}: ${err.message}`, 'error'); }
+    }
+
+    for (let i = 0; i < fallbackPages.length; i++) {
+      const pageNum = fallbackPages[i];
+      updateProgress(pages.length - fallbackPages.length + i, pages.length, `Página ${pageNum} sem texto selecionável — lendo como imagem...`);
+      try {
+        const img = await renderPageToImage(pdfDoc, pageNum);
+        addResults(await analyzeImage(pageNum, img));
+      } catch (err) { appendNote(`Erro ao analisar visualmente a página ${pageNum}: ${err.message}`, 'error'); }
+    }
+  }
+
+  async function runDocxExtraction() {
+    if (docxHasManualBreaks && docxPages.length > 0) {
+      const maxPages = docxPages.length;
+      let pageNums = parsePageRange(els.pageRangeInput.value, maxPages);
+      if (pageNums === null) pageNums = Array.from({ length: maxPages }, (_, i) => i + 1);
+      if (pageNums.length === 0) { appendNote('Nenhuma página válida nesse intervalo.', 'error'); return; }
+      for (let i = 0; i < pageNums.length; i++) {
+        const pageNum = pageNums[i];
+        const text = docxPages[pageNum - 1] || '';
+        updateProgress(i, pageNums.length, `Analisando página ${pageNum} de ${maxPages}...`);
+        if (text.replace(/\s/g, '').length < 5) continue;
+        try { addResults(await analyzeText(pageNum, text)); }
+        catch (err) { appendNote(`Erro ao analisar a página ${pageNum}: ${err.message}`, 'error'); }
+      }
+      return;
+    }
+    // Sem quebras de página manuais detectadas: analisa o texto inteiro em blocos de tamanho fixo.
+    const fullText = (docxPages && docxPages[0]) || '';
+    if (!fullText.trim()) { appendNote('Não foi possível extrair texto deste documento.', 'error'); return; }
+    const chunks = chunkText(fullText, 3000);
+    for (let i = 0; i < chunks.length; i++) {
+      updateProgress(i, chunks.length, `Analisando trecho ${i + 1} de ${chunks.length}...`);
+      try { addResults(await analyzeDocxChunk(i + 1, chunks[i])); }
+      catch (err) { appendNote(`Erro ao analisar o trecho ${i + 1}: ${err.message}`, 'error'); }
+    }
+  }
+
+  // ---------- events ----------
+  els.fileInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    clearOutputs();
+    fileType = null; fileArrayBuffer = null; pdfDoc = null; docxPages = []; docxHasManualBreaks = false;
+    els.pageRangeInput.value = '';
+    els.pageRangeInput.disabled = false;
+    els.pageRangeInput.placeholder = 'Ex: 26  ou  20-30  ou  1,5,9 — em branco = tudo';
+    els.pageHint.textContent = 'Deixe em branco para analisar o documento inteiro.';
+    els.runBtn.disabled = true;
+
+    const name = file.name.toLowerCase();
+    if (name.endsWith('.pdf')) fileType = 'pdf';
+    else if (name.endsWith('.docx')) fileType = 'docx';
+    else { appendNote('Formato não suportado. Envie um arquivo .pdf ou .docx.', 'error'); return; }
+
+    els.fileInfo.textContent = 'Carregando arquivo...';
+    try {
+      fileArrayBuffer = await file.arrayBuffer();
+      if (fileType === 'pdf') {
+        pdfDoc = await withTimeout(
+          pdfjsLib.getDocument({ data: fileArrayBuffer }).promise,
+          25000,
+          'Tempo esgotado ao processar o PDF — pode ser um bloqueio de segurança do navegador/ambiente para o leitor de PDF. Tente recarregar a página ou usar outro navegador.'
+        );
+        const numPages = pdfDoc.numPages;
+        els.fileInfo.textContent = `${file.name} — ${numPages} página${numPages > 1 ? 's' : ''}`;
+        els.pageRangeInput.placeholder = `Ex: 26  ou  20-30  (documento tem ${numPages} páginas)`;
+      } else {
+        els.fileInfo.textContent = `${file.name} — lendo estrutura do documento...`;
+        try {
+          const { pages, hasManualBreaks } = await withTimeout(
+            extractDocxPages(fileArrayBuffer),
+            20000,
+            'Tempo esgotado ao ler a estrutura do .docx — pode ser um bloqueio de segurança do ambiente. Tentando um método alternativo...'
+          );
+          docxPages = pages;
+          docxHasManualBreaks = hasManualBreaks;
+          if (hasManualBreaks && pages.length > 0) {
+            els.fileInfo.textContent = `${file.name} — ${pages.length} página${pages.length > 1 ? 's' : ''} (quebras de página manuais detectadas)`;
+            els.pageRangeInput.disabled = false;
+            els.pageRangeInput.placeholder = `Ex: 26  ou  20-30  (documento tem ${pages.length} páginas)`;
+            els.pageHint.textContent = 'Páginas detectadas a partir das quebras de página manuais do Word. Deixe em branco para analisar todas.';
+          } else {
+            els.fileInfo.textContent = `${file.name} — documento Word (sem quebras de página manuais)`;
+            els.pageRangeInput.disabled = true;
+            els.pageRangeInput.value = '';
+            els.pageRangeInput.placeholder = 'Desativado: nenhuma página fixa detectada';
+            els.pageHint.textContent = 'Campo desativado: este documento não tem quebras de página manuais (Word não guarda páginas fixas automaticamente). O texto inteiro será analisado em blocos.';
+          }
+        } catch (err) {
+          console.warn('Falha ao ler estrutura do .docx, tentando extração de texto simples via mammoth:', err);
+          if (window.mammoth) {
+            try {
+              const result = await window.mammoth.extractRawText({ arrayBuffer: fileArrayBuffer });
+              docxPages = [(result && result.value) || ''];
+              docxHasManualBreaks = false;
+              els.fileInfo.textContent = `${file.name} — documento Word (modo de compatibilidade)`;
+              els.pageRangeInput.disabled = true;
+              els.pageRangeInput.value = '';
+              els.pageRangeInput.placeholder = 'Desativado: estrutura de páginas indisponível';
+              els.pageHint.textContent = 'Campo desativado: não foi possível detectar páginas neste documento. O texto inteiro será analisado em blocos.';
+            } catch (err2) {
+              appendNote('Não foi possível ler este documento Word: ' + err2.message, 'error');
+            }
+          } else {
+            appendNote('Não foi possível ler a estrutura deste documento Word: ' + err.message, 'error');
+          }
+        }
+      }
+      els.runBtn.disabled = false;
+    } catch (err) {
+      console.error('Erro ao carregar arquivo:', err);
+      appendNote('Não foi possível ler o arquivo: ' + err.message, 'error');
+    }
+  });
+
+  els.runBtn.addEventListener('click', async () => {
+    clearNotes();
+    els.resultsArea.innerHTML = '';
+    els.summaryArea.style.display = 'none';
+    results = []; equationCounter = 0;
+    els.runBtn.disabled = true;
+    showStatus('Preparando...');
+    try {
+      if (fileType === 'pdf') await runPdfExtraction();
+      else await runDocxExtraction();
+      finalizeRun();
+    } catch (err) {
+      appendNote('Erro durante a extração: ' + err.message, 'error');
+    } finally {
+      els.runBtn.disabled = false;
+    }
+  });
+
+  els.resetBtn.addEventListener('click', resetState);
+
+  // --- Gestão da chave de API (salva no localStorage do navegador) ---
+  const setupScreen = document.getElementById('setupScreen');
+  const apiKeyInput = document.getElementById('apiKeyInput');
+  const saveKeyBtn = document.getElementById('saveKeyBtn');
+  const setupError = document.getElementById('setupError');
+  const keyBadge = document.getElementById('keyBadge');
+  const changeKeyBtn = document.getElementById('changeKeyBtn');
+
+  function showSetup() {
+    setupScreen.classList.remove('hidden');
+    apiKeyInput.value = '';
+    setupError.style.display = 'none';
+    keyBadge.classList.add('hidden');
+    setTimeout(() => apiKeyInput.focus(), 100);
+  }
+
+  function hideSetup() {
+    setupScreen.classList.add('hidden');
+    keyBadge.classList.remove('hidden');
+  }
+
+  function saveKey() {
+    const key = (apiKeyInput.value || '').trim();
+    if (!key.startsWith('sk-ant-')) {
+      setupError.style.display = 'block';
+      return;
+    }
+    localStorage.setItem('anthropic_api_key', key);
+    setupError.style.display = 'none';
+    hideSetup();
+  }
+
+  saveKeyBtn.addEventListener('click', saveKey);
+  apiKeyInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') saveKey(); });
+  changeKeyBtn.addEventListener('click', showSetup);
+
+  // Na primeira visita (sem chave salva), mostra a tela de configuração
+  if (!localStorage.getItem('anthropic_api_key')) {
+    showSetup();
+  } else {
+    hideSetup();
+  }
+
+  resetState();
+})();
+</script>
+</body>
+</html>
